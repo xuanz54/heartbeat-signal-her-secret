@@ -41,6 +41,9 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          # First run on a fresh repository: try to enable Pages with build_type=workflow automatically.
+          enablement: true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
