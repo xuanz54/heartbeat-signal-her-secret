@@ -44,8 +44,15 @@ async function main() {
   }
   const text = page.getByTestId('dialogue-text');
   await text.waitFor({ state: 'visible' });
-  const snippet = (await text.textContent()) ?? '';
-  if (!snippet.includes('临江的雨')) throw new Error(`unexpected opening line: ${snippet}`);
+  // The typewriter may still be on its first characters when the box becomes
+  // visible, so poll briefly instead of reading the text only once.
+  let snippet = '';
+  for (let i = 0; i < 80; i++) {
+    snippet = (await text.textContent()) ?? '';
+    if (snippet.includes('临江的雨')) break;
+    await page.waitForTimeout(25);
+  }
+  if (!snippet.includes('临江的雨')) throw new Error(`unexpected opening line: ${JSON.stringify(snippet)}`);
   steps.push('opening line rendered');
 
   // Click on the dialogue text: first click completes the typewriter instantly, second click advances.

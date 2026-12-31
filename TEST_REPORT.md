@@ -12,8 +12,8 @@
 | 3 | TypeScript 类型检查 | `npx tsc -b` | ✅ 通过（0 错误） |
 | 4 | 端到端测试（Playwright） | `npm run test:e2e` | ✅ **11 / 11 通过**（Chromium，2.6 分钟） |
 | 5 | 视觉 QA 截图与布局断言 | `npx tsx scripts/visual-check.ts` | ✅ **25 / 25 场景通过** |
-| 6 | 生产构建 | `npm run build` | ✅ 通过（`dist/` 26 个文件，约 16.1 MB） |
-| 7 | 生产构建冒烟测试 | `npx tsx scripts/smoke-preview.ts` | ✅ 通过（`http://127.0.0.1:4173/`，无 4xx/5xx、无控制台错误） |
+| 6 | 生产构建 | `npm run build` | ✅ 通过（`dist/` 26 个文件，约 16.1 MB，并同步发布到仓库根目录） |
+| 7 | 生产构建冒烟测试 | `npx tsx scripts/smoke-preview.ts` | ✅ 通过（`dist/` 预览与仓库根目录静态托管两种方式，无 4xx/5xx、无控制台错误） |
 
 所有 E2E 用例都挂载了自动 fixture：监听 `pageerror` 与 `console.error`，任何未捕获异常或控制台错误都会直接判定用例失败。本轮全部用例均未产生错误。
 
@@ -116,20 +116,27 @@
 
 ## 6. 生产构建与冒烟
 
-- `npm run build`：`tsc -b` 0 错误，Vite 构建成功（约 2.4–3.1 秒）。
+- `npm run build` = `tsc -b && vite build && node scripts/publish-root.mjs`：类型检查 0 错误，Vite 构建成功（约 2.6 秒）。
+  - 开发入口为 `game.html`（根目录 `index.html` 让给构建产物）；Vite 以 `game.html` 为入口，输出 `dist/game.html`。
+  - `scripts/publish-root.mjs` 把 `dist/game.html` 改名为 `dist/index.html`，并把 `dist/` 的顶层产物（`index.html`、`favicon.svg`、`assets/`）镜像到仓库根目录（每次先删除旧的带 hash 文件），同时写入空的 `.nojekyll`。脚本会校验 `index.html` 引用的每个 `./...` 本地文件都存在于仓库根目录。
 - 产物：`dist/` 共 26 个文件，约 16.13 MB：
   - `index.html` + `favicon.svg`
-  - `assets/index-*.js` ≈ 776 KB（gzip ≈ 242 KB）
+  - `assets/game-*.js` ≈ 776 KB（gzip ≈ 242 KB）
   - `assets/three-*.js` ≈ 549 KB（gzip ≈ 136 KB）
   - `assets/react-*.js` ≈ 12 KB（gzip ≈ 4 KB）
-  - `assets/index-*.css` ≈ 95 KB（gzip ≈ 18 KB）
+  - `assets/game-*.css` ≈ 95 KB（gzip ≈ 18 KB）
   - 其余约 15 MB 为本地打包的 Noto Sans SC / Noto Serif SC 中文字体（woff2 / woff，离线可用，无外部字体请求）。
+  - 仓库根目录中的 `index.html`、`favicon.svg`、`assets/`（24 个文件）与 `dist/` 完全一致，`.nojekyll` 存在。
 - 资源全部使用相对路径（`./assets/...`），可部署在域名根路径或任意子路径。
-- `npx tsx scripts/smoke-preview.ts` 针对 `npm run preview`（`http://127.0.0.1:4173/`）执行：
+- `npx tsx scripts/smoke-preview.ts` 分别针对两种托管方式执行，均通过：
+  1. `npm run preview`（`http://127.0.0.1:4173/`，`dist/`）；
+  2. Python 静态服务器直接托管仓库根目录（`http://127.0.0.1:4180/`，模拟 GitHub Pages `main` / `(root)`）：`index.html` 及其引用的 5 个本地文件（`favicon.svg`、1 个 JS 入口、3 个预加载 chunk/CSS）全部返回 200。
   - 主菜单渲染；无 4xx/5xx 响应；无 `pageerror` / `console.error`。
   - 开始新游戏进入 `c1_s1_01`，开场白包含「临江的雨」。
   - **点击对白文本**后逐字效果立即补全（`data-done="true"`），第二次点击推进到 `c1_s1_02`。
   - 页面存在 Three.js 的 WebGL `<canvas>`。
+  - 备注：首次运行冒烟测试时曾在「读取开场白」一步偶发失败（对白框已可见但逐字机尚未输出任何字符）；已把该断言从一次性读取改为轮询至文本出现「临江的雨」。
+- 开发服务器验证：`GET /` 与 `GET /index.html` 经 Vite 中间件重写后均返回开发入口（引用 `/src/main.tsx`），`GET /game.html` 同样返回 200；完整 11 个 E2E 与 25 个视觉 QA 场景均在此状态下通过。
 
 ---
 
@@ -140,6 +147,7 @@
 | 回放结束 / 离开场景时自动存档的 `savedAt` 被重写 | 单元测试断言「回放不改自动档」失败 | `advance()` / `applyChoice()` 在 `proceedTo()` 内部完成回放恢复后，收尾的 `commit()` 仍按当前（已恢复的非回放）状态写自动档 | 两个方法入口先捕获 `wasReplay`，收尾统一 `commit({ autosave: !wasReplay })` |
 | 移动端第六章 6 个选项底部被隐藏的对话框拦截点击 | E2E 移动端用例 | `.dialogue-shell.is-hidden` 只对自身设 `pointer-events: none`，内部 `.dialogue-box` 的 `pointer-events: auto` 仍然生效；且 `opacity: 0` 的元素依然可命中 | 隐藏态增加 `visibility: hidden`（延迟过渡）并显式关闭 `.dialogue-box` 的指针事件 |
 | 点击对话框 / 对白文本本身没有任何反应，与提示「点击文字可立即显示全文」不符 | 编写生产构建冒烟测试时发现 | `.dialogue-box` 的 `onClick` 只做了 `stopPropagation()`，没有调用推进逻辑，只有点击背景舞台才生效 | 对话框点击改为停止冒泡后调用与舞台一致的 `handleStageClick()`：先补全逐字，再推进；按钮自身仍各自 `stopPropagation` |
+| GitHub Pages 以 `main` 分支根目录直出时会打开白屏 / 无法加载模块 | 按用户提供的 Pages 配置（`Deploy from a branch` → `main` / `(root)`，与 `pelican-on-wheels` 相同）核对仓库根目录 | 根目录 `index.html` 原为 Vite 开发入口，只用 `<script src="/src/main.tsx">`，浏览器无法直接执行 TypeScript/JSX，也不存在 `/src/main.tsx` 静态文件 | 开发入口迁至 `game.html`（Vite `rollupOptions.input` + 开发服务器把 `/`、`/index.html` 重写到它）；`npm run build` 末尾运行 `scripts/publish-root.mjs`，把构建产物（根 `index.html`、`assets/`、`favicon.svg`、`.nojekyll`）同步到仓库根目录；删除无法自动启用 Pages 的 Actions 工作流 |
 | 带图标的开关（全部静音、逐字显示等）可访问名退化为「切换」 | 设置 E2E 用例 | `Toggle` 的 label 是包含图标与文字的 ReactNode，`aria-label` 只能拿到非字符串兜底值 | 使用 `useId()` + `aria-labelledby` 关联可见标签文字 |
 | 移动端 toast 遮挡顶部 HUD；锁定选项提示与场景牌重叠 | 视觉 QA | 顶部安全区与 toast 起始位置不足 | 移动端 `.toast-stack` 下移到 `max(62px, env(safe-area-inset-top) + 56px)`，压缩 HUD 并调整场景牌位置 |
 | 回放结束进入收藏馆时背景 Three canvas 过亮干扰文字；继续按钮动画与点击区域不一致 | 视觉 QA | 样式问题 | 收藏馆下压暗 / 模糊背景；动画移至内部 `svg`；数值浮层展示时隐藏场景牌 |
@@ -152,5 +160,6 @@
 - **真实音频输出**无法在无头浏览器中人工听审；已验证音频引擎不抛错、不阻塞交互，未对音色做自动化断言。
 - **真实移动设备**（iOS Safari / Android Chrome）未实机验证；移动端仅通过 390×844 视口的 Chromium 模拟做了布局与交互验证。
 - 其他视口尺寸（平板、超宽屏）做了响应式 CSS 设计，但未逐一截图断言。
-- 没有部署账号 / Token，**未执行任何真实公网部署**；仅附带 Vercel / Netlify / GitHub Pages 的配置文件，并在本地预览了生产构建。
+- **GitHub Pages 线上地址未做端到端验证**：仓库已推送并包含 `main` 分支根目录直出所需的全部构建产物，但截至验证时 GitHub API 的 Pages 接口仍返回 404、`https://xuanz54.github.io/heartbeat-signal-her-secret/` 仍为 404（Pages 需仓库所有者在 `Settings → Pages` 中启用：`Deploy from a branch` → `main` / `(root)`，与鹈鹕游戏一致）。已用普通静态服务器直接托管仓库根目录完成等价冒烟验证（见第 6 节）；线上启用后的首屏加载与子路径资源仍建议实际打开确认一次。
+- Vercel / Netlify 配置文件保留为备选托管方案，未实际部署。
 - `npm audit` 报告的 6 个依赖漏洞来自开发工具链（构建 / 测试依赖），未在本次交付范围内处理。
