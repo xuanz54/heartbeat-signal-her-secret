@@ -118,19 +118,19 @@
 
 - `npm run build` = `tsc -b && vite build && node scripts/publish-root.mjs`：类型检查 0 错误，Vite 构建成功（约 2.6 秒）。
   - 开发入口为 `game.html`（根目录 `index.html` 让给构建产物）；Vite 以 `game.html` 为入口，输出 `dist/game.html`。
-  - `scripts/publish-root.mjs` 把 `dist/game.html` 改名为 `dist/index.html`，并把 `dist/` 的顶层产物（`index.html`、`favicon.svg`、`assets/`）镜像到仓库根目录（每次先删除旧的带 hash 文件），同时写入空的 `.nojekyll`。脚本会校验 `index.html` 引用的每个 `./...` 本地文件都存在于仓库根目录。
+  - `scripts/publish-root.mjs` 把 `dist/game.html` 改名为 `dist/index.html`，并把 `dist/` 的顶层产物（`index.html`、`favicon.ico`、`assets/`）镜像到仓库根目录（每次先删除旧的带 hash 文件），同时写入空的 `.nojekyll`。脚本会校验 `index.html` 引用的每个 `./...` 本地文件都存在于仓库根目录。
 - 产物：`dist/` 共 26 个文件，约 16.13 MB：
-  - `index.html` + `favicon.svg`
+  - `index.html` + `favicon.ico`（站点与浏览器标签页图标，取自作者博客 `https://xuanz54.github.io/favicon.ico`，含 16/32/48 三种尺寸）
   - `assets/game-*.js` ≈ 776 KB（gzip ≈ 242 KB）
   - `assets/three-*.js` ≈ 549 KB（gzip ≈ 136 KB）
   - `assets/react-*.js` ≈ 12 KB（gzip ≈ 4 KB）
   - `assets/game-*.css` ≈ 95 KB（gzip ≈ 18 KB）
   - 其余约 15 MB 为本地打包的 Noto Sans SC / Noto Serif SC 中文字体（woff2 / woff，离线可用，无外部字体请求）。
-  - 仓库根目录中的 `index.html`、`favicon.svg`、`assets/`（24 个文件）与 `dist/` 完全一致，`.nojekyll` 存在。
+  - 仓库根目录中的 `index.html`、`favicon.ico`、`assets/`（24 个文件）与 `dist/` 完全一致，`.nojekyll` 存在。
 - 资源全部使用相对路径（`./assets/...`），可部署在域名根路径或任意子路径。
 - `npx tsx scripts/smoke-preview.ts` 分别针对两种托管方式执行，均通过：
   1. `npm run preview`（`http://127.0.0.1:4173/`，`dist/`）；
-  2. Python 静态服务器直接托管仓库根目录（`http://127.0.0.1:4180/`，模拟 GitHub Pages `main` / `(root)`）：`index.html` 及其引用的 5 个本地文件（`favicon.svg`、1 个 JS 入口、3 个预加载 chunk/CSS）全部返回 200。
+  2. Python 静态服务器直接托管仓库根目录（`http://127.0.0.1:4180/`，模拟 GitHub Pages `main` / `(root)`）：`index.html` 及其引用的 5 个本地文件（`favicon.ico`、1 个 JS 入口、3 个预加载 chunk/CSS）全部返回 200。
   - 主菜单渲染；无 4xx/5xx 响应；无 `pageerror` / `console.error`。
   - 开始新游戏进入 `c1_s1_01`，开场白包含「临江的雨」。
   - **点击对白文本**后逐字效果立即补全（`data-done="true"`），第二次点击推进到 `c1_s1_02`。
@@ -147,7 +147,8 @@
 | 回放结束 / 离开场景时自动存档的 `savedAt` 被重写 | 单元测试断言「回放不改自动档」失败 | `advance()` / `applyChoice()` 在 `proceedTo()` 内部完成回放恢复后，收尾的 `commit()` 仍按当前（已恢复的非回放）状态写自动档 | 两个方法入口先捕获 `wasReplay`，收尾统一 `commit({ autosave: !wasReplay })` |
 | 移动端第六章 6 个选项底部被隐藏的对话框拦截点击 | E2E 移动端用例 | `.dialogue-shell.is-hidden` 只对自身设 `pointer-events: none`，内部 `.dialogue-box` 的 `pointer-events: auto` 仍然生效；且 `opacity: 0` 的元素依然可命中 | 隐藏态增加 `visibility: hidden`（延迟过渡）并显式关闭 `.dialogue-box` 的指针事件 |
 | 点击对话框 / 对白文本本身没有任何反应，与提示「点击文字可立即显示全文」不符 | 编写生产构建冒烟测试时发现 | `.dialogue-box` 的 `onClick` 只做了 `stopPropagation()`，没有调用推进逻辑，只有点击背景舞台才生效 | 对话框点击改为停止冒泡后调用与舞台一致的 `handleStageClick()`：先补全逐字，再推进；按钮自身仍各自 `stopPropagation` |
-| GitHub Pages 以 `main` 分支根目录直出时会打开白屏 / 无法加载模块 | 按用户提供的 Pages 配置（`Deploy from a branch` → `main` / `(root)`，与 `pelican-on-wheels` 相同）核对仓库根目录 | 根目录 `index.html` 原为 Vite 开发入口，只用 `<script src="/src/main.tsx">`，浏览器无法直接执行 TypeScript/JSX，也不存在 `/src/main.tsx` 静态文件 | 开发入口迁至 `game.html`（Vite `rollupOptions.input` + 开发服务器把 `/`、`/index.html` 重写到它）；`npm run build` 末尾运行 `scripts/publish-root.mjs`，把构建产物（根 `index.html`、`assets/`、`favicon.svg`、`.nojekyll`）同步到仓库根目录；删除无法自动启用 Pages 的 Actions 工作流 |
+| GitHub Pages 以 `main` 分支根目录直出时会打开白屏 / 无法加载模块 | 按用户提供的 Pages 配置（`Deploy from a branch` → `main` / `(root)`，与 `pelican-on-wheels` 相同）核对仓库根目录 | 根目录 `index.html` 原为 Vite 开发入口，只用 `<script src="/src/main.tsx">`，浏览器无法直接执行 TypeScript/JSX，也不存在 `/src/main.tsx` 静态文件 | 开发入口迁至 `game.html`（Vite `rollupOptions.input` + 开发服务器把 `/`、`/index.html` 重写到它）；`npm run build` 末尾运行 `scripts/publish-root.mjs`，把构建产物（根 `index.html`、`assets/`、`favicon.ico`、`.nojekyll`）同步到仓库根目录；删除无法自动启用 Pages 的 Actions 工作流 |
+| 浏览器标签页图标与博客不一致（显示为自绘 SVG 图标） | 用户反馈（对比博客与 `pelican-on-wheels` 的标签页） | 项目自带 `public/favicon.svg` 自绘图标并优先声明；博客实际使用 `https://xuanz54.github.io/favicon.ico`（16/32/48 多尺寸 ICO） | 用博客同款 `favicon.ico`（SHA-256 `A0A931FF…3E30C64`）替换 `favicon.svg`，`game.html` 改为 `<link rel="icon" href="./favicon.ico" sizes="any" />`，重新构建并同步到根目录 |
 | 带图标的开关（全部静音、逐字显示等）可访问名退化为「切换」 | 设置 E2E 用例 | `Toggle` 的 label 是包含图标与文字的 ReactNode，`aria-label` 只能拿到非字符串兜底值 | 使用 `useId()` + `aria-labelledby` 关联可见标签文字 |
 | 移动端 toast 遮挡顶部 HUD；锁定选项提示与场景牌重叠 | 视觉 QA | 顶部安全区与 toast 起始位置不足 | 移动端 `.toast-stack` 下移到 `max(62px, env(safe-area-inset-top) + 56px)`，压缩 HUD 并调整场景牌位置 |
 | 回放结束进入收藏馆时背景 Three canvas 过亮干扰文字；继续按钮动画与点击区域不一致 | 视觉 QA | 样式问题 | 收藏馆下压暗 / 模糊背景；动画移至内部 `svg`；数值浮层展示时隐藏场景牌 |

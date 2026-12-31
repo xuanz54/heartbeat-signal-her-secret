@@ -152,7 +152,7 @@ npm run build      # 构建到 dist/，并同步发布文件到仓库根目录
 npm run preview    # 本地预览 → http://localhost:4173
 ```
 
-`dist/` 与仓库根目录下的 `index.html`、`assets/`、`favicon.svg` 都是纯静态构建产物（资源全部使用相对路径），可以直接放到任何静态托管服务上，也可以由 GitHub Pages 从 `main` 分支根目录直接提供。开发入口是 `game.html`，`npm run dev` 访问 `http://localhost:5173/` 时会自动指向它。
+`dist/` 与仓库根目录下的 `index.html`、`assets/`、`favicon.ico` 都是纯静态构建产物（资源全部使用相对路径），可以直接放到任何静态托管服务上，也可以由 GitHub Pages 从 `main` 分支根目录直接提供。开发入口是 `game.html`，`npm run dev` 访问 `http://localhost:5173/` 时会自动指向它。
 
 ---
 

@@ -6,7 +6,7 @@
  * `vite build` writes the entry to `dist/game.html` (the dev entry is
  * `game.html` so it can coexist with the built `index.html` at the root).
  * This script renames it to `dist/index.html`, then mirrors every top-level
- * build artifact of `dist/` (index.html, favicon.svg, assets/, ...) into the
+ * build artifact of `dist/` (index.html, favicon.ico, assets/, ...) into the
  * repository root, replacing older hashed files, and writes `.nojekyll`.
  *
  * Usage: node scripts/publish-root.mjs   (also runs at the end of `npm run build`)
