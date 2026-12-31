@@ -1,0 +1,38 @@
+{
+  "name": "heartbeat-signal-her-secret",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "《心动信号：她的秘密》— 原创互动恋爱影像游戏",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "validate": "tsx scripts/validate-story.ts",
+    "test:e2e": "playwright test",
+    "smoke": "tsx scripts/smoke-preview.ts",
+    "visual": "tsx scripts/visual-check.ts"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-sc": "^5.2.8",
+    "@fontsource/noto-serif-sc": "^5.2.8",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.3",
+    "@types/react-dom": "^19.0.2",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tsx": "^4.19.2",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,8 @@
+/* 心动信号：她的秘密 — stylesheet entry */
+@import './base.css';
+@import './portrait.css';
+@import './menu.css';
+@import './game.css';
+@import './ending.css';
+@import './panels.css';
+@import './collection.css';

@@ -1,0 +1,107 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SVG portraits & circular avatars
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.portrait-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 18px 28px rgba(4, 3, 10, 0.55));
+  transform-origin: 50% 100%;
+  will-change: transform, filter;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.portrait-svg.is-talking {
+  animation: portraitTalk 0.85s ease-in-out infinite;
+}
+
+.portrait-svg.is-talking .p-face {
+  animation: portraitMouth 0.42s ease-in-out infinite;
+  transform-origin: 210px 214px;
+}
+
+.portrait-svg.is-dim {
+  filter: saturate(0.55) brightness(0.7) drop-shadow(0 14px 22px rgba(4, 3, 10, 0.5));
+}
+
+.portrait-svg.is-dim .p-face,
+.portrait-svg.is-dim .p-hair-front {
+  opacity: 0.94;
+}
+
+@keyframes portraitTalk {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.006);
+  }
+}
+
+@keyframes portraitMouth {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.03);
+  }
+}
+
+/* ── Avatars ───────────────────────────────────────────────────────────────── */
+
+.avatar {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  vertical-align: middle;
+  background:
+    radial-gradient(120% 120% at 30% 18%, color-mix(in srgb, var(--avatar-accent, #f3d6a2) 55%, #fff 10%), transparent 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--avatar-accent, #f3d6a2) 40%, #1a1428), color-mix(in srgb, var(--avatar-deep, #2a1e3c) 70%, #0b0912));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.6);
+}
+
+.avatar.has-ring {
+  box-shadow:
+    0 0 0 2px rgba(11, 9, 18, 0.9),
+    0 0 0 3.5px color-mix(in srgb, var(--avatar-accent, #f3d6a2) 70%, transparent),
+    0 6px 16px -6px rgba(0, 0, 0, 0.7);
+}
+
+.avatar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 -8px 12px -6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.avatar .portrait-svg {
+  position: absolute;
+  width: 260%;
+  height: auto;
+  max-width: none;
+  left: -80%;
+  top: -62%;
+  filter: none;
+  animation: none;
+  pointer-events: none;
+}
+
+.avatar .portrait-svg.is-talking {
+  animation: none;
+}
+
+.reduce-motion .portrait-svg.is-talking,
+.reduce-motion .portrait-svg.is-talking .p-face {
+  animation: none;
+}
