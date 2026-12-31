@@ -166,3 +166,9 @@ npm run preview    # 本地预览 → http://localhost:4173
 - **测试**：剧情图校验、38 个单元测试、11 个端到端测试与 25 个视觉 QA 场景全部通过，详见 [TEST_REPORT.md](TEST_REPORT.md)。
 
 游戏运行时不请求任何外部图片、音频或视频；所有剧情与角色均为原创。
+
+---
+
+## 许可证
+
+本项目基于 [MIT License](LICENSE) 开源，Copyright © 2026 xuanz54。
